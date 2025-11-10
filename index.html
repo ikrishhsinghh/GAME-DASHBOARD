@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Game Selection Dashboard - Corrected Final</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;600;800&display=swap" rel="stylesheet">
+    <style>
+        /* --- General Setup --- */
+        body {
+            background-color: #0c0b24;
+            font-family: 'Inter', sans-serif;
+            color: #e0e7ff;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* --- Header & Title Styling (FINAL CORRECTION) --- */
+        .header-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center; /* This centers the entire block */
+            text-align: center;
+            padding-top: 2rem;
+            max-width: 100%;
+        }
+        .header-title-container {
+            display: flex;
+            align-items: center;
+            justify-content: center; /* This centers the icon and title text relative to each other */
+            margin-bottom: 0.2rem; /* Reduced space below title */
+        }
+        .header-title {
+            /* Adjusted size for single-line reliability */
+            font-size: 3.2rem; 
+            line-height: 1; 
+            font-weight: 800;
+            text-shadow: 0 0 15px rgba(135, 94, 255, 0.8);
+            margin-left: 0.5rem;
+            letter-spacing: 0.08em; /* Slightly tighter letter spacing */
+            white-space: nowrap; /* Prevent wrapping on one line if possible */
+        }
+        .header-icon {
+            font-size: 4.5rem; 
+            line-height: 1;
+            transform: translateY(-5px);
+        }
+        .header-subtitle {
+            font-size: 1.1rem;
+            color: #9ca3af;
+            margin-top: 0;
+            margin-bottom: 2.5rem;
+        }
+        
+        /* --- Game Card Base Styling (Kept from previous version) --- */
+        .game-card {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background-color: #1a193a; 
+            border-radius: 20px; 
+            padding: 2rem;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+            transition: all 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94); 
+            cursor: pointer;
+            border: 1px solid #3d3b73; 
+            text-align: center;
+        }
+        .game-card:hover {
+            transform: translateY(-8px) scale(1.03); 
+            z-index: 10;
+        }
+        .card-icon {
+            font-size: 5rem;
+            margin-bottom: 0.5rem;
+            line-height: 1;
+            transition: transform 0.3s;
+        }
+        .game-card:hover .card-icon {
+            transform: rotateY(15deg); 
+        }
+        .card-link {
+            font-weight: 800;
+            margin-top: 1rem;
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            transition: background-color 0.2s, color 0.2s, box-shadow 0.3s;
+            display: inline-block; 
+        }
+
+        /* --- ASTEROID TYPIST (Space/Indigo Theme) --- */
+        #card-asteroid:hover {
+            border-color: #8b5cf6; 
+            box-shadow: 0 0 40px rgba(139, 92, 246, 0.7);
+            background-color: #211f4d; 
+        }
+        .asteroid-title {
+            color: #c4b5fd; 
+        }
+        .asteroid-link {
+            color: #c4b5fd;
+            border: 2px solid #8b5cf6;
+        }
+        #card-asteroid:hover .asteroid-link {
+            background-color: #8b5cf6;
+            color: #0c0b24;
+            box-shadow: 0 0 20px rgba(139, 92, 246, 0.8);
+        }
+
+        /* --- CPU SORTER (Tech/Neon Green Theme) --- */
+        #card-cpu:hover {
+            border-color: #38bdf8; 
+            box-shadow: 0 0 40px rgba(56, 189, 248, 0.7);
+            background-color: #1e3a8a30; 
+        }
+        .cpu-title {
+            color: #93c5fd; 
+        }
+        .cpu-link {
+            color: #93c5fd;
+            border: 2px solid #38bdf8;
+        }
+        #card-cpu:hover .cpu-link {
+            background-color: #38bdf8;
+            color: #0c0b24;
+            box-shadow: 0 0 20px rgba(56, 189, 248, 0.8);
+        }
+
+        /* --- Footer Style Fix --- */
+        .app-footer {
+            width: 100%;
+            text-align: center;
+            padding: 0.5rem 1rem;
+            margin-top: auto; 
+            font-size: 0.75rem;
+            color: #6b7280; 
+            border-top: 1px solid #1f2937; 
+            background-color: #0c0b24;
+        }
+        .app-footer a {
+            color: #93c5fd; 
+            text-decoration: none;
+            transition: color 0.15s;
+        }
+        .app-footer a:hover {
+            color: #8b5cf6; 
+        }
+
+        /* Mobile Adjustments */
+        @media (max-width: 600px) {
+            .header-title {
+                font-size: 2.2rem; 
+                letter-spacing: 0.05em;
+            }
+            .header-icon {
+                font-size: 3.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header-section max-w-4xl mx-auto">
+        
+        <div class="header-title-container">
+            <span class="header-icon text-indigo-400">🎮</span>
+            <h1 class="header-title text-indigo-400 tracking-wider">
+                COMPUTER ASSOCIATION ARCADE
+            </h1>
+        </div>
+        
+        <p class="header-subtitle font-light">Select a challenge to begin your training:</p>
+    </div>
+
+    <div class="flex flex-wrap justify-center gap-8 p-4 max-w-5xl w-full">
+        
+        <a href="asteroid.html" id="card-asteroid" class="game-card w-full sm:w-96">
+            <div class="card-icon">☄️</div>
+            <h2 class="text-4xl font-extrabold mb-2 asteroid-title">ASTEROID TYPIST</h2>
+            <p class="text-gray-300 text-lg flex-grow">
+                Defend Earth! Type the falling words quickly and accurately to destroy the asteroids before they impact the planet.
+            </p>
+            <span class="card-link asteroid-link">ACCESS GAME</span>
+        </a>
+
+        <a href="cpu_sorter.html" id="card-cpu" class="game-card w-full sm:w-96">
+            <div class="card-icon">💻</div>
+            <h2 class="text-4xl font-extrabold mb-2 cpu-title">CPU COMPONENT SORTER</h2>
+            <p class="text-gray-300 text-lg flex-grow">
+                Hardware challenge! Drag and drop the six core internal components into the PC Casing to build a functional computer.
+            </p>
+            <span class="card-link cpu-link">ACCESS CHALLENGE</span>
+        </a>
+    </div>
+
+    <footer class="app-footer">
+        <div class="max-w-7xl mx-auto px-4">
+            <p class="mb-1">© 2025 Pillai's Education Fair CA | Krishna Singh. All rights reserved.</p>
+            <div class="mt-1 space-x-2">
+                <a href="https://ikrishhsinghh.github.io/Portfolio/" target="_blank">Portfolio</a>
+                <span class="text-gray-600 mx-1">|</span>
+                <a href="https://www.linkedin.com/in/ikrishnasinghh/" target="_blank">LinkedIn</a>
+                <span class="text-gray-600 mx-1">|</span>
+                <a href="https://linktr.ee/computerassociation24" target="_blank">CA</a>
+            </div>
+        </div>
+    </footer>
+
+</body>
+</html>

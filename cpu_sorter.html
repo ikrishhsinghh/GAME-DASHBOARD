@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CPU Component Sorter</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- 3D Libraries removed to simplify -->
+    
+    <style>
+        /* Custom styles for a dark, high-tech look */
+        body {
+            background-color: #1a1a2e;
+            font-family: 'Inter', sans-serif;
+            overflow: auto;
+        }
+        .text-neon {
+            color: #00ffc8;
+            text-shadow: 0 0 5px #00ffc8, 0 0 10px #00ffc8;
+        }
+        /* Style for draggable items */
+        .component-item {
+            cursor: grab;
+            transition: transform 0.1s, opacity 0.3s;
+            background-color: #3b3b5e;
+            color: #e0e0e0;
+            border: 2px solid #5b5b7e;
+        }
+        .component-item:hover {
+            border-color: #00ffc8;
+            box-shadow: 0 0 15px rgba(0, 255, 200, 0.4);
+        }
+        /* Style for the drop target (CPU Casing - now an empty box) */
+        #cpu-casing {
+            min-height: 70vh; /* Ensure it's tall enough */
+            border: 4px dashed #5b5b7e;
+            background-color: #2b2b4d;
+            transition: border-color 0.3s, background-color 0.3s;
+            overflow: hidden;
+            position: relative; 
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center; 
+            padding: 1rem; 
+        }
+        #cpu-casing.drag-over {
+            border-color: #00ffc8;
+            background-color: #3f3f6f;
+        }
+
+        /* Removed casing-image-container and casing-image styles */
+
+        #casing-message {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 10; 
+        }
+
+        #installed-components {
+            position: absolute; /* Position installed components */
+            bottom: 1rem;
+            left: 1rem;
+            right: 1rem;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            z-index: 5; 
+        }
+
+        /* Style for components inside the casing */
+        .installed-item {
+            cursor: default;
+            margin: 0.3rem; /* Smaller margin for more items */
+            opacity: 1;
+            transform: none !important;
+            border: 2px solid #00ffc8;
+            background-color: #38b000 !important; /* Success color */
+            color: #1a1a2e;
+            box-shadow: 0 0 10px #00ffc8;
+            font-size: 0.8rem; /* Smaller font for more items */
+            padding: 0.2rem 0.5rem;
+        }
+        /* Styling for the Error Modal */
+        #error-message {
+            z-index: 60;
+        }
+    </style>
+</head>
+<body class="p-4 sm:p-8">
+    <div class="max-w-7xl mx-auto">
+        <header class="text-center mb-8">
+            <h1 class="text-4xl font-extrabold text-neon mb-2">CPU Component Sorter Challenge</h1>
+            <p id="feedback-message" class="text-lg text-gray-300">
+                Drag the 6 main internal CPU components into the Casing on the right.
+            </p>
+        </header>
+
+        <main class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <!-- Left Column: Source Components List -->
+            <div id="component-list" class="lg:col-span-1 bg-[#2b2b4d] p-6 rounded-xl shadow-2xl">
+                <h2 class="text-2xl font-semibold text-white mb-4 border-b border-gray-600 pb-2">Available Parts</h2>
+                <div id="draggable-items" class="flex flex-wrap gap-4 justify-center lg:justify-start">
+                    <!-- Items will be injected here by JavaScript -->
+                </div>
+            </div>
+
+            <!-- Right Column: CPU Casing Drop Target -->
+            <div class="lg:col-span-2">
+                <h2 class="text-2xl font-semibold text-white mb-4">The PC Casing (Drop Zone)</h2>
+                <div id="cpu-casing" class="rounded-xl shadow-2xl p-8">
+                    
+                    
+                    <p id="casing-message" class="text-2xl font-bold text-gray-400 opacity-70">
+                        Drag Components Here
+                    </p>
+                    <div id="installed-components" class="flex flex-wrap justify-center mt-4">
+                        <!-- Correctly installed components appear here -->
+                    </div>
+                </div>
+            </div>
+        </main>
+        
+        <!-- Error Message Modal (Hidden by Default) -->
+        <div id="error-message" class="hidden fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center">
+            <div class="bg-red-900/90 p-8 rounded-xl shadow-2xl border border-red-500 text-center max-w-sm m-4">
+                <h2 class="text-3xl font-extrabold text-red-300 mb-4 flex items-center justify-center">
+                    <span class="text-4xl mr-2">⚠️</span> WRONG SELECTION!
+                </h2>
+                <p class="text-xl text-white mb-2">You attempted to place the:</p>
+                <p id="error-item-name" class="text-2xl font-bold text-yellow-300 mb-6">[Item Name]</p>
+                <p class="text-lg text-gray-200 mb-6">This item is typically an External Part or does not belong Inside the main CPU casing.</p>
+                <button onclick="document.getElementById('error-message').classList.add('hidden')" class="bg-red-500 text-white font-bold py-2 px-6 rounded-lg hover:bg-red-600 transition duration-300 shadow-lg">
+                    Got It!
+                </button>
+            </div>
+        </div>
+
+        <!-- Win Message Modal (Hidden by Default) -->
+        <div id="win-message" class="hidden fixed inset-0 z-50 bg-black bg-opacity-70 flex items-center justify-center">
+            <div class="bg-[#3a0c57] p-8 rounded-xl shadow-2xl border border-[#00ffc8] text-center max-w-lg m-4">
+                <h2 class="text-4xl font-extrabold text-neon mb-4">You Built an CPU!</h2>
+                <p class="text-xl text-gray-100 mb-6">Congrats! You correctly identified and assembled the core internal components.</p>
+                
+                <!-- 3D Model container removed -->
+
+                <button onclick="window.location.reload()" class="bg-[#00ffc8] text-[#1a1a2e] font-bold py-2 px-6 rounded-lg hover:bg-white transition duration-300 shadow-lg">
+                    Start New Challenge
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- START FOOTER SECTION -->
+    <footer class="mt-8 py-4 text-center text-xs text-gray-500 bg-[#1a1a2e] border-t border-[#2b2b4d] w-full">
+        <div class="max-w-7xl mx-auto px-4">
+            <p class="mb-1">© 2025 Pillai's Education Fair CA | Krishna Singh. All rights reserved.</p>
+            <div class="space-x-2">
+                <a href="https://ikrishhsinghh.github.io/Portfolio/" target="_blank" class="text-gray-400 hover:text-neon transition">Portfolio</a>
+                <span class="text-gray-600 mx-1">|</span>
+                <a href="https://www.linkedin.com/in/ikrishnasinghh/" target="_blank" class="text-gray-400 hover:text-neon transition">LinkedIn</a>
+                <span class="text-gray-600 mx-1">|</span>
+                <a href="https://linktr.ee/computerassociation24" target="_blank" class="text-gray-400 hover:text-neon transition">CA</a>
+            </div>
+        </div>
+    </footer>
+    <!-- END FOOTER SECTION -->
+
+    <script>
+        // --- Game Data ---
+        const componentData = [
+            // Correct Internal PC Parts (6 main components)
+            { id: 'cpu', name: 'CPU (Processor)', icon: '💻', is_correct: true },
+            { id: 'ram', name: 'RAM Stick', icon: '💾', is_correct: true },
+            { id: 'gpu', name: 'GPU (Graphics Card)', icon: '🎮', is_correct: true },
+            { id: 'ssd', name: 'Storage Drive (SSD/HDD)', icon: '💿', is_correct: true },
+            { id: 'motherboard', name: 'Motherboard', icon: '⚙️', is_correct: true },
+            { id: 'psu', name: 'Power Supply (PSU)', icon: '🔌', is_correct: true },
+            
+            // Incorrect Items (6 simplified distractors)
+            { id: 'mouse', name: 'Mouse', icon: '🖱️', is_correct: false },
+            { id: 'monitor', name: 'Monitor', icon: '🖥️', is_correct: false },
+            { id: 'keyboard', name: 'Keyboard', icon: '⌨️', is_correct: false },
+            { id: 'webcam', name: 'Webcam', icon: '📷', is_correct: false },
+            { id: 'banana', name: 'Banana', icon: '🍌', is_correct: false },
+            { id: 'coffee', name: 'Coffee Mug', icon: '☕', is_correct: false },
+        ];
+
+        let correctComponentsCount = componentData.filter(c => c.is_correct).length; 
+        let installedCorrectComponents = 0;
+        let draggedComponentId = null;
+
+        // --- DOM Elements ---
+        const draggableItemsContainer = document.getElementById('draggable-items');
+        const cpuCasing = document.getElementById('cpu-casing');
+        const installedComponentsContainer = document.getElementById('installed-components');
+        const feedbackMessage = document.getElementById('feedback-message');
+        const casingMessage = document.getElementById('casing-message');
+        const winMessageModal = document.getElementById('win-message');
+        const errorMessageModal = document.getElementById('error-message');
+        const errorItemName = document.getElementById('error-item-name');
+        
+        // --- Utility Functions ---
+
+        function showFeedback(message, isError = false) {
+            feedbackMessage.textContent = message;
+            feedbackMessage.classList.remove('text-gray-300', 'text-red-400', 'text-neon');
+            feedbackMessage.classList.add(isError ? 'text-red-400' : 'text-neon');
+        }
+        
+        function showErrorModal(itemName) {
+            errorItemName.textContent = itemName;
+            errorMessageModal.classList.remove('hidden');
+        }
+
+        function checkWinCondition() {
+            if (installedCorrectComponents === correctComponentsCount) {
+                setTimeout(() => {
+                    // Show Win Message without 3D initialization
+                    winMessageModal.classList.remove('hidden');
+                }, 500);
+            }
+        }
+
+        // --- Initialization and Rendering ---
+
+        function renderComponents() {
+            // Shuffle componentData to randomize the left-side list each time
+            componentData.sort(() => Math.random() - 0.5);
+
+            componentData.forEach(item => {
+                const itemDiv = document.createElement('div');
+                itemDiv.className = 'component-item p-3 rounded-lg shadow-md font-semibold text-center';
+                itemDiv.draggable = true;
+                itemDiv.id = item.id;
+                itemDiv.setAttribute('data-is-correct', item.is_correct);
+                itemDiv.setAttribute('data-item-name', item.name); // Store item name for error modal
+                itemDiv.innerHTML = `<span class="text-3xl block">${item.icon}</span><span class="text-sm">${item.name}</span>`;
+                
+                itemDiv.addEventListener('dragstart', handleDragStart);
+                draggableItemsContainer.appendChild(itemDiv);
+            });
+        }
+        
+        // 3D Scene Setup functions removed
+
+        // --- Drag and Drop Handlers ---
+
+        function handleDragStart(e) {
+            draggedComponentId = e.target.id;
+            e.dataTransfer.setData('text/plain', draggedComponentId);
+            setTimeout(() => {
+                e.target.style.opacity = '0.5';
+            }, 0);
+        }
+
+        function handleDragOver(e) {
+            e.preventDefault(); 
+            cpuCasing.classList.add('drag-over');
+        }
+
+        function handleDragLeave(e) {
+            cpuCasing.classList.remove('drag-over');
+        }
+
+        function handleDrop(e) {
+            e.preventDefault();
+            cpuCasing.classList.remove('drag-over');
+
+            const itemId = e.dataTransfer.getData('text/plain');
+            const draggedElement = document.getElementById(itemId);
+
+            if (!draggedElement) return;
+
+            const isCorrect = draggedElement.getAttribute('data-is-correct') === 'true';
+
+            if (isCorrect) {
+                // CORRECT DROP
+                installedCorrectComponents++;
+                
+                // Move the component visually to the casing
+                draggedElement.removeEventListener('dragstart', handleDragStart);
+                draggedElement.draggable = false;
+                draggedElement.style.opacity = '1';
+                draggedElement.style.transform = 'none';
+                
+                draggedElement.className = 'installed-item p-3 rounded-lg shadow-md font-semibold text-center';
+
+                installedComponentsContainer.appendChild(draggedElement);
+                casingMessage.classList.add('hidden');
+                
+                showFeedback(`✅ Correct! You installed the ${draggedElement.textContent.trim()}!`, false);
+                checkWinCondition();
+
+            } else {
+                // WRONG DROP - Show Error Modal
+                const itemName = draggedElement.getAttribute('data-item-name');
+                showErrorModal(itemName);
+                
+                // Return the item to its original position (undo opacity change)
+                draggedElement.style.opacity = '1';
+            }
+        }
+
+        // --- Event Listeners and Initialization ---
+
+        cpuCasing.addEventListener('dragover', handleDragOver);
+        cpuCasing.addEventListener('dragleave', handleDragLeave);
+        cpuCasing.addEventListener('drop', handleDrop);
+
+        window.onload = renderComponents;
+
+    </script>
+</body>
+</html>

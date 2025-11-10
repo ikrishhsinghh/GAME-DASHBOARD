@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Asteroid Typist - Save Earth!</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        /* --- CUSTOM CSS FOR ASTEROID TYPIST UI --- */
+        
+        /* Ensure body takes full height and uses flex for footer positioning */
+        body {
+            background-color: #0d0c1d; /* Deep space blue/purple */
+            font-family: 'Inter', sans-serif;
+            color: #e0e7ff;
+            overflow: hidden; 
+            transition: background-color 0.1s ease-out; 
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        #main-content {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 1rem;
+            width: 100%;
+        }
+        #game-container {
+            max-width: 900px;
+            margin: 0 auto;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            flex-grow: 1;
+        }
+        #gameCanvas {
+            border: 3px solid #6366f1; /* Main frame color */
+            background-color: rgba(10, 10, 25, 0.7); /* Darker background for depth */
+            cursor: none;
+            flex-grow: 1;
+            width: 100%;
+            border-radius: 12px;
+            box-shadow: 0 0 40px rgba(99, 102, 241, 0.6); /* Sharper glow */
+            margin-bottom: 1rem;
+        }
+        .ui-panel {
+            background-color: rgba(14, 16, 32, 0.95);
+            border-radius: 15px;
+            padding: 1.25rem 1.5rem;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+            width: 100%;
+            border: 1px solid #3730a3;
+        }
+        #wordInput {
+            padding: 0.75rem 1.25rem;
+            font-size: 1.35rem; 
+            font-weight: 700;
+            border-radius: 10px;
+            border: 3px solid #6366f1; 
+            background-color: #1f203a;
+            color: #fff;
+            transition: all 0.15s ease-in-out;
+            box-shadow: 0 0 15px rgba(99, 102, 241, 0.7);
+        }
+        #wordInput:focus {
+            outline: none;
+            border-color: #c4b5fd;
+            box-shadow: 0 0 20px rgba(196, 181, 253, 1);
+        }
+        .text-green-success {
+            color: #4ade80; 
+        }
+        .text-red-danger {
+            color: #f87171; 
+        }
+
+        /* Heart styling for visual lives counter */
+        #impactHearts span {
+            font-size: 1.5rem;
+            line-height: 1;
+            margin: 0 1px;
+            display: inline-block;
+        }
+
+        /* Mobile adjustments */
+        @media (max-width: 640px) {
+            #wordInput {
+                font-size: 1.1rem;
+                padding: 0.6rem 1rem;
+            }
+            #score-board p {
+                font-size: 1rem;
+            }
+        }
+        /* Modal Styling */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.9);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+        }
+        .modal-content {
+            background: #1f203a;
+            border-radius: 15px;
+            padding: 2.5rem;
+            text-align: center;
+            color: #fff;
+            border: 4px solid #f87171; 
+            box-shadow: 0 0 40px rgba(248, 113, 113, 0.7);
+            transform: scale(1.05); 
+        }
+        .restart-btn {
+            background-color: #4f46e5;
+            color: white;
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            margin-top: 1.5rem;
+            font-weight: 900;
+            transition: background-color 0.3s, transform 0.1s;
+        }
+        .restart-btn:hover {
+            background-color: #6366f1;
+            transform: scale(1.05);
+        }
+
+        /* Footer styling for precision */
+        #app-footer {
+            width: 100%;
+            text-align: center;
+            padding: 0.5rem 1rem;
+            margin-top: auto; /* Pushes it to the bottom of the flex body */
+            font-size: 0.75rem;
+            color: #6b7280; /* Gray color */
+            border-top: 1px solid #1f2937; /* Subtle separator line */
+            background-color: #0d0c1d;
+        }
+        #app-footer a {
+            color: #93c5fd; /* Light blue link color */
+            text-decoration: none;
+            transition: color 0.15s;
+        }
+        #app-footer a:hover {
+            color: #6366f1; /* Indigo hover color */
+        }
+    </style>
+</head>
+<body class="min-h-screen">
+    <div id="main-content">
+        <div id="game-container">
+            <header class="w-full text-center py-4">
+                <h1 class="text-4xl font-extrabold text-indigo-400 tracking-wider">ASTEROID TYPIST</h1>
+                <p class="text-md text-gray-400 mt-1">Type the words. Press <span class="font-bold text-yellow-300">SPACE/ENTER</span> to fire.</p>
+            </header>
+
+            <!-- Canvas for the falling words -->
+            <canvas id="gameCanvas"></canvas>
+
+            <!-- Score and Input Panel -->
+            <div class="ui-panel">
+                <div id="score-board" class="flex justify-between items-center mb-4">
+                    <p class="text-xl font-bold text-green-success">SCORE: <span id="scoreValue">0</span></p>
+                    <p class="text-xl font-bold text-red-danger flex items-center">IMPACTS: <span id="impactHearts" class="ml-2"></span></p>
+                </div>
+                <input type="text" id="wordInput" class="w-full" placeholder="Target locked..." autofocus disabled>
+            </div>
+        </div>
+    </div>
+
+    <!-- Game Over Modal (Initially hidden) -->
+    <div id="gameOverModal" class="modal hidden">
+        <div class="modal-content">
+            <h2 class="text-5xl font-extrabold mb-4 text-red-500">DEFENSE FAILED</h2>
+            <p class="text-xl mb-2">Maximum Impacts Reached.</p>
+            <p class="text-3xl font-bold mt-4">FINAL SCORE: <span id="finalScore" class="text-yellow-400">0</span></p>
+            <button class="restart-btn" onclick="startGame()">INITIATE NEW DEFENSE</button>
+        </div>
+    </div>
+
+    <!-- Footer Section -->
+    <footer id="app-footer">
+        <p class="text-gray-500">
+            &copy; 2025 Pillai's Education Fair CA | Krishna Singh. All rights reserved.
+        </p>
+        <div class="mt-1 space-x-2">
+            <a href="https://ikrishhsinghh.github.io/Portfolio/" target="_blank">Portfolio</a>
+            <span class="text-gray-600">|</span>
+            <a href="https://www.linkedin.com/in/ikrishnasinghh/" target="_blank">Linkedin</a>
+            <span class="text-gray-600">|</span>
+            <a href="https://linktr.ee/computerassociation24" target="_blank">CA Link</a>
+        </div>
+    </footer>
+
+
+    <script type="module">
+        // --- JAVASCRIPT GAME LOGIC ---
+        
+        // Game Setup and Constants
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const input = document.getElementById('wordInput');
+        const scoreValue = document.getElementById('scoreValue');
+        const impactHearts = document.getElementById('impactHearts'); 
+        const gameOverModal = document.getElementById('gameOverModal');
+        const finalScore = document.getElementById('finalScore');
+        
+        // --- CONSTANTS ---
+        const MAX_WORDS = 4; 
+        const MAX_IMPACTS = 5; // Max misses set to 5
+        const SCORE_THRESHOLD_FOR_SPEED_START = 100; // Speed increases only after score 100
+        
+        let fallingWords = [];
+        let score = 0;
+        let misses = 0;
+        let gameActive = false;
+        let lastSpawnTime = 0;
+        let spawnInterval = 1500; // Slower start: 1.5 seconds between words
+        let gameSpeed = 1; // Global speed multiplier
+
+        const WORD_LIST = [
+            "galaxy", "nebula", "comet", "orbit", "rocket", "sphere", "laser",
+            "speed", "type", "keyboard", "code", "cosmos", "space", "star",
+            "planet", "moon", "earth", "titan", "jupiter", "mars", "mercury",
+            "venus", "apollo", "gravity", "alien", "travel", "system", "fusion",
+            "destroy", "impact", "shield", "defense", "secure", "warning", "danger",
+            "solar", "flux", "core", "field", "array", "engine", "pilot", "station", 
+            "quantum", "velocity", "console", "terminal", "algorithm", "variable",
+            "monitor", "desktop", "capture", "process", "storage", "command", "target",
+            "mission", "science", "flicker", "shadow", "hazard", "kernel", "binary",
+            "signal", "transmission", "receive", "beacon", "fighter", "cruiser",
+            "asteroid", "meteor", "debris", "payload", "launch", "vector", "trajectory"
+        ];
+        
+        // Configuration for drawing and sizing
+        const FONT_SIZE = 26; 
+        const IMPACT_Y = 0.95; // Earth (impact line) is 95% down the canvas
+
+        // Function to visually update the hearts in the UI
+        function updateImpactHearts() {
+            let heartsHTML = '';
+            const remainingLives = MAX_IMPACTS - misses;
+            
+            for (let i = 0; i < MAX_IMPACTS; i++) {
+                if (i < remainingLives) {
+                    // Remaining lives (Red heart icon)
+                    heartsHTML += '<span style="color:#f87171;">♥</span>'; 
+                } else {
+                    // Lost lives (Grey heart icon)
+                    heartsHTML += '<span style="color:#6b7280;">♥</span>'; 
+                }
+            }
+            impactHearts.innerHTML = heartsHTML;
+        }
+
+        class Word {
+            constructor(text, x, y, speed, color) {
+                this.text = text;
+                this.x = x;
+                this.y = y;
+                this.speed = speed;
+                this.color = color;
+                // Measure text width once on creation
+                this.width = ctx.measureText(text).width;
+            }
+
+            draw() {
+                ctx.font = `${FONT_SIZE}px 'Inter', sans-serif`;
+                ctx.fillStyle = this.color;
+                // Add a text shadow for a glowing effect
+                ctx.shadowColor = this.color;
+                ctx.shadowBlur = 8;
+                ctx.fillText(this.text, this.x, this.y);
+                ctx.shadowBlur = 0; // Reset shadow
+
+                // Draw asteroid icon (simple circle)
+                const radius = 6;
+                ctx.beginPath();
+                ctx.arc(this.x - radius - 15, this.y - FONT_SIZE / 3, radius, 0, Math.PI * 2);
+                ctx.fillStyle = this.color === '#fcd34d' ? '#f59e0b' : '#3b82f6'; // Amber or Blue Asteroid
+                ctx.fill();
+            }
+
+            update() {
+                this.y += this.speed * gameSpeed;
+            }
+        }
+
+        // --- Core Game Functions ---
+
+        function resizeCanvas() {
+            canvas.width = canvas.offsetWidth;
+            canvas.height = canvas.offsetHeight;
+            ctx.font = `${FONT_SIZE}px 'Inter', sans-serif`;
+        }
+
+        function spawnWord() {
+            // Only spawn if the word limit is not reached (3-4 words max)
+            if (fallingWords.length >= MAX_WORDS) {
+                return;
+            }
+
+            let text;
+            let maxAttempts = 50; 
+            let attempt = 0;
+            
+            // Loop until a non-repeating word is found among the falling words
+            do {
+                const randomIndex = Math.floor(Math.random() * WORD_LIST.length);
+                text = WORD_LIST[randomIndex];
+                attempt++;
+                if (fallingWords.length === 0) break; 
+            } while (fallingWords.some(word => word.text === text) && attempt < maxAttempts);
+
+            if (attempt >= maxAttempts) {
+                return;
+            }
+            
+            // Randomize speed. Starting extremely slow (Range 0.05 to 0.13)
+            let speed = Math.random() * 0.08 + 0.05; 
+            let color = '#a5b4fc'; // Default pale blue
+
+            // Words become faster based on fixed score tiers 
+            if (score > 200) speed += 0.2;
+            if (score > 400) speed += 0.3;
+
+            // Faster words are yellow/amber
+            if (speed * gameSpeed > 0.6) {
+                color = '#fcd34d'; 
+            }
+
+            ctx.font = `${FONT_SIZE}px 'Inter', sans-serif`;
+            const wordWidth = ctx.measureText(text).width;
+            
+            // Spawn x: ensures the word is fully visible on the canvas
+            const x = Math.random() * (canvas.width - wordWidth - 60) + 30;
+            const y = 0;
+
+            const newWord = new Word(text, x, y, speed, color);
+            fallingWords.push(newWord);
+
+            // Dynamically adjust spawn interval: drops from 1500ms down to a minimum of 500ms
+            spawnInterval = Math.max(500, 2500 - score * 5); 
+        }
+
+        function drawGame() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Draw a subtle star field background (static for performance)
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
+            for (let i = 0; i < 70; i++) {
+                const x = Math.random() * canvas.width;
+                const y = Math.random() * canvas.height;
+                ctx.fillRect(x, y, 1, 1);
+            }
+
+            // Draw the Earth/Impact Zone
+            const impactY = canvas.height * IMPACT_Y;
+            
+            // Draw atmosphere glow
+            const gradient = ctx.createLinearGradient(0, impactY, 0, canvas.height);
+            gradient.addColorStop(0, 'rgba(79, 70, 229, 0.5)'); // Indigo atmosphere
+            gradient.addColorStop(0.5, 'rgba(20, 184, 166, 0.4)'); // Teal land/water
+            gradient.addColorStop(1, 'rgba(0, 0, 0, 0.1)'); 
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, impactY, canvas.width, canvas.height - impactY);
+
+            // Draw the impact line (the danger line)
+            ctx.strokeStyle = '#f87171'; // Red for danger
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(0, impactY);
+            ctx.lineTo(canvas.width, impactY);
+            ctx.stroke();
+            
+            // Draw CRITICAL IMPACT ZONE text (FIXED: Dynamically calculate position)
+            ctx.fillStyle = '#f87171';
+            ctx.font = `18px 'Inter', sans-serif`;
+            const impactZoneText = "CRITICAL IMPACT ZONE";
+            const impactZoneWidth = ctx.measureText(impactZoneText).width;
+            const impactZoneX = canvas.width - impactZoneWidth - 10; // 10px padding from the right
+            ctx.fillText(impactZoneText, impactZoneX, impactY - 10);
+            
+            // Draw all falling words
+            fallingWords.forEach(word => {
+                word.draw();
+            });
+
+            // If the input is not empty, draw the match preview
+            const currentInput = input.value.trim().toLowerCase();
+            if (currentInput.length > 0) {
+                drawMatchPreview(currentInput);
+            }
+        }
+
+        let targetWordIndex = -1;
+
+        function drawMatchPreview(currentInput) {
+            let bestMatchIndex = -1;
+            let lowestY = -Infinity;
+
+            // Find the lowest word whose text starts with the current input
+            for (let i = 0; i < fallingWords.length; i++) {
+                const word = fallingWords[i];
+                if (word.text.startsWith(currentInput) && word.y > lowestY) {
+                    lowestY = word.y;
+                    bestMatchIndex = i;
+                }
+            }
+
+            if (bestMatchIndex !== -1) {
+                targetWordIndex = bestMatchIndex;
+                const targetWord = fallingWords[targetWordIndex];
+                
+                const typedPart = targetWord.text.substring(0, currentInput.length);
+                const remainingPart = targetWord.text.substring(currentInput.length);
+                
+                ctx.font = `${FONT_SIZE}px 'Inter', sans-serif`;
+
+                // 1. Draw typed part (green/success color)
+                const typedWidth = ctx.measureText(typedPart).width;
+                ctx.fillStyle = '#4ade80'; // Bright green
+                ctx.shadowColor = '#4ade80';
+                ctx.shadowBlur = 12;
+                ctx.fillText(typedPart, targetWord.x, targetWord.y);
+
+                // 2. Draw remaining part (original color, dimmed)
+                ctx.fillStyle = targetWord.color.length > 7 ? targetWord.color.substring(0, 7) + 'aa' : targetWord.color;
+                ctx.shadowBlur = 0; // Remove glow for untyped part
+                ctx.fillText(remainingPart, targetWord.x + typedWidth, targetWord.y);
+                ctx.shadowBlur = 0;
+
+                // Flash a targeting border around the matched word's area
+                ctx.strokeStyle = '#4ade80';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.rect(targetWord.x - 20, targetWord.y - FONT_SIZE - 2, typedWidth + ctx.measureText(remainingPart).width + 35, FONT_SIZE + 10);
+                ctx.stroke();
+            } else {
+                targetWordIndex = -1;
+            }
+        }
+
+        function updateGame(timestamp) {
+            if (!gameActive) return;
+
+            // Progressive Speed Increase based on Score (starts at score 100)
+            if (score >= SCORE_THRESHOLD_FOR_SPEED_START) {
+                // gameSpeed increases from 1.0 (at score 100) up to a max of about 2.5 (very high score)
+                gameSpeed = 1.0 + Math.min(1.5, (score - SCORE_THRESHOLD_FOR_SPEED_START) * 0.0015); 
+            }
+            
+            // 1. Spawn new words
+            if (timestamp - lastSpawnTime > spawnInterval) {
+                spawnWord();
+                lastSpawnTime = timestamp;
+            }
+
+            // 2. Update and Check for Impact
+            for (let i = 0; i < fallingWords.length; i++) {
+                const word = fallingWords[i];
+                word.update();
+
+                // Check for impact (hitting the impact line)
+                if (word.y >= canvas.height * IMPACT_Y) {
+                    misses++;
+                    updateImpactHearts(); // Update heart display
+                    fallingWords.splice(i, 1);
+                    i--; // Decrement index since an element was removed
+                    
+                    // Visual feedback for impact
+                    document.body.style.backgroundColor = '#2c0000'; // Flash deep red
+                    setTimeout(() => document.body.style.backgroundColor = '#0d0c1d', 100);
+                    
+                    if (misses >= MAX_IMPACTS) {
+                        endGame();
+                        return;
+                    }
+                }
+            }
+            
+            // 3. Redraw
+            drawGame();
+            
+            requestAnimationFrame(updateGame);
+        }
+
+        function handleInput(event) {
+            if (!gameActive) return;
+
+            // Check for Space or Enter key
+            if (event.key === ' ' || event.key === 'Enter') {
+                event.preventDefault(); // Stop spacebar from scrolling or adding space
+
+                const typedWord = input.value.trim().toLowerCase();
+                input.value = ''; // Clear input immediately
+                targetWordIndex = -1; // Clear target index
+
+                // Find the word that was exactly typed
+                let matchedIndex = fallingWords.findIndex(word => word.text === typedWord);
+
+                if (matchedIndex !== -1) {
+                    // HIT! Destroy the asteroid/word
+                    fallingWords.splice(matchedIndex, 1);
+                    score += 10;
+                    scoreValue.textContent = score;
+
+                    // Visual feedback for successful hit
+                    input.classList.add('border-green-400');
+                    setTimeout(() => input.classList.remove('border-green-400'), 150);
+                    
+                } else if (typedWord.length > 0) {
+                    // MISS! Penalty for a wrong word
+                    // Note: This does not consume a life, only impacts at the bottom do.
+                }
+            }
+        }
+
+        function endGame() {
+            gameActive = false;
+            input.disabled = true;
+            finalScore.textContent = score;
+            gameOverModal.classList.remove('hidden');
+        }
+
+        window.startGame = function() {
+            // Reset state
+            fallingWords = [];
+            score = 0;
+            misses = 0;
+            gameSpeed = 1; 
+            spawnInterval = 1500; 
+            scoreValue.textContent = score;
+            gameOverModal.classList.add('hidden');
+            
+            updateImpactHearts(); // Initialize hearts display
+            
+            // Enable game and input
+            gameActive = true;
+            input.disabled = false;
+            input.value = '';
+            input.focus();
+
+            // Start the game loop
+            requestAnimationFrame(updateGame);
+        }
+
+        // --- Event Listeners and Initialization ---
+
+        // Handle canvas resizing for responsiveness
+        window.addEventListener('resize', resizeCanvas);
+
+        // Handle keyboard input (Space/Enter to 'fire')
+        input.addEventListener('keydown', handleInput);
+        
+        // Initial setup
+        window.onload = function() {
+            resizeCanvas();
+            startGame(); // Start the game immediately on load
+        }
+    </script>
+</body>
+</html>
